@@ -1,15 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="ppeBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#45137D" />
-      <stop offset="60%" stop-color="#5F259F" />
-      <stop offset="100%" stop-color="#7C3AED" />
+    <linearGradient id="paypulseGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6B28B5" />
+      <stop offset="100%" stop-color="#4C1D82" />
     </linearGradient>
   </defs>
-  <circle cx="32" cy="32" r="30" fill="url(#ppeBg)" />
-  <circle cx="32" cy="32" r="27" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5" />
-  <path d="M39.5 25 Q35.2 17 25.5 16.5" fill="none" stroke="#FFFFFF" stroke-width="4.8" stroke-linecap="round" />
-  <rect x="19" y="24" width="26" height="4.8" rx="2.4" fill="#FFFFFF" />
-  <rect x="37.5" y="24.5" width="5" height="23" rx="2.5" fill="#FFFFFF" />
-  <path d="M24 26.5 V34.5 C24 40 27.5 42.8 32.5 42.8 C35.8 42.8 38.2 41.2 39.8 39" fill="none" stroke="#FFFFFF" stroke-width="4.8" stroke-linecap="round" />
+  <rect width="512" height="512" rx="116" fill="url(#paypulseGrad)" />
+  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M168 374V146h92c54 0 88 31 88 78s-34 78-88 78h-92" stroke-width="46" />
+    <path d="M324 342c24-18 40-46 44-78" stroke-width="26" opacity="0.88" />
+    <path d="M366 378c34-26 56-68 60-114" stroke-width="22" opacity="0.6" />
+  </g>
 </svg>

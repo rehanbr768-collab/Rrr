@@ -9,12 +9,8 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
-    function isValidMobile(mobile) {
-      return mobile is string && mobile.size() == 10 && mobile.matches('^[0-9]{10}$');
-    }
-
-    function isValidBankId(bankId) {
-      return bankId in ['bank-hdfc', 'bank-sbi', 'bank-icici', 'bank-axis', 'bank-kotak', 'bank-pnb'];
+    function isValidDemoId(demoId) {
+      return demoId is string && demoId.size() >= 3 && demoId.size() <= 32 && demoId.matches('^[a-z0-9_\\-]+$');
     }
 
     function incoming() {
@@ -33,118 +29,207 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
-    function isValidWalletEntry(data, mobile) {
-      return data.keys().hasAll(['ownerUid', 'displayName', 'mobile', 'defaultBankId', 'updatedAt'])
-        && data.keys().hasOnly(['ownerUid', 'displayName', 'mobile', 'defaultBankId', 'updatedAt'])
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidDirectoryEntry(data, demoId) {
+      return data.keys().hasAll(['demoId', 'ownerUid', 'role', 'displayName', 'updatedAt'])
+        && data.keys().hasOnly(['demoId', 'ownerUid', 'role', 'displayName', 'updatedAt'])
+        && data.demoId is string && data.demoId == demoId && isValidDemoId(data.demoId)
         && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && data.role in ['customer', 'shopkeeper']
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
-        && data.mobile is string && data.mobile == mobile && isValidMobile(data.mobile)
-        && isValidBankId(data.defaultBankId)
         && data.updatedAt is timestamp;
     }
 
-    function isValidTransferBase(data, transferId) {
-      return data.id is string && data.id == transferId && isValidId(data.id)
-        && data.senderUid is string && data.senderUid.size() >= 1 && data.senderUid.size() <= 128
-        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60
-        && isValidMobile(data.senderMobile)
-        && data.senderBankName is string && data.senderBankName.size() >= 1 && data.senderBankName.size() <= 60
-        && data.recipientUid is string && data.recipientUid.size() >= 1 && data.recipientUid.size() <= 128
-        && isValidMobile(data.recipientMobile)
-        && data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 60
-        && isValidBankId(data.targetBankId)
-        && data.targetBankName is string && data.targetBankName.size() >= 1 && data.targetBankName.size() <= 60
+    function isValidDemoUser(data, userId) {
+      return data.keys().hasAll(['ownerUid', 'role', 'displayName', 'demoId', 'demoBalance', 'soundEnabled', 'soundLang', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'role', 'displayName', 'demoId', 'demoBalance', 'soundEnabled', 'soundLang', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid == userId && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && data.role in ['customer', 'shopkeeper']
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        && isValidDemoId(data.demoId)
+        && (data.demoBalance is int || data.demoBalance is float) && data.demoBalance >= 0 && data.demoBalance <= 100000000
+        && data.soundEnabled is bool
+        && data.soundLang in ['en', 'hi']
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDemoLoan(data, userId, loanId) {
+      return data.keys().hasAll(['id', 'ownerUid', 'title', 'principal', 'remainingAmount', 'status', 'isDemo', 'createdAtMs', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerUid', 'title', 'principal', 'remainingAmount', 'status', 'isDemo', 'createdAtMs', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == loanId && isValidId(data.id)
+        && data.ownerUid is string && data.ownerUid == userId && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 60
+        && (data.principal is int || data.principal is float) && data.principal > 0 && data.principal <= 1000000
+        && (data.remainingAmount is int || data.remainingAmount is float) && data.remainingAmount >= 0 && data.remainingAmount <= data.principal
+        && data.status in ['active', 'repaid']
+        && data.isDemo is bool && data.isDemo == true
+        && (data.createdAtMs is int || data.createdAtMs is float) && data.createdAtMs >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTransferBase(data, txId) {
+      return data.id is string && data.id == txId && isValidId(data.id)
+        && data.txRef is string && data.txRef.size() >= 4 && data.txRef.size() <= 40
+        && data.customerUid is string && data.customerUid.size() >= 1 && data.customerUid.size() <= 128
+        && isValidDemoId(data.customerDemoId)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 60
+        && data.shopkeeperUid is string && data.shopkeeperUid.size() >= 1 && data.shopkeeperUid.size() <= 128
+        && isValidDemoId(data.shopkeeperDemoId)
+        && data.shopkeeperName is string && data.shopkeeperName.size() >= 1 && data.shopkeeperName.size() <= 60
         && (data.amount is int || data.amount is float) && data.amount > 0 && data.amount <= 1000000
-        && data.note is string && data.note.size() <= 120
+        && data.note is string && data.note.size() <= 100
+        && data.isDemo is bool && data.isDemo == true
+        && (data.createdAtMs is int || data.createdAtMs is float) && data.createdAtMs >= 0
         && data.createdAt is timestamp;
     }
 
-    function isValidTransferCreate(data, transferId) {
+    function isValidTransferCreate(data, txId) {
       return data.keys().hasAll([
-          'id', 'senderUid', 'senderName', 'senderMobile', 'senderBankName',
-          'recipientUid', 'recipientMobile', 'recipientName', 'targetBankId',
-          'targetBankName', 'amount', 'note', 'status', 'createdAt'
+          'id', 'txRef', 'customerUid', 'customerDemoId', 'customerName',
+          'shopkeeperUid', 'shopkeeperDemoId', 'shopkeeperName',
+          'amount', 'note', 'isDemo', 'status', 'createdAtMs', 'createdAt'
         ])
         && data.keys().hasOnly([
-          'id', 'senderUid', 'senderName', 'senderMobile', 'senderBankName',
-          'recipientUid', 'recipientMobile', 'recipientName', 'targetBankId',
-          'targetBankName', 'amount', 'note', 'status', 'createdAt'
+          'id', 'txRef', 'customerUid', 'customerDemoId', 'customerName',
+          'shopkeeperUid', 'shopkeeperDemoId', 'shopkeeperName',
+          'amount', 'note', 'isDemo', 'status', 'createdAtMs', 'createdAt'
         ])
-        && isValidTransferBase(data, transferId)
-        && data.status == 'pending';
+        && isValidTransferBase(data, txId)
+        && data.status == 'sent';
     }
 
-    function isValidTransferClaim(data, transferId) {
+    function isValidTransferReceive(data, txId) {
       return data.keys().hasAll([
-          'id', 'senderUid', 'senderName', 'senderMobile', 'senderBankName',
-          'recipientUid', 'recipientMobile', 'recipientName', 'targetBankId',
-          'targetBankName', 'amount', 'note', 'status', 'createdAt',
-          'claimedAt', 'claimedByUid'
+          'id', 'txRef', 'customerUid', 'customerDemoId', 'customerName',
+          'shopkeeperUid', 'shopkeeperDemoId', 'shopkeeperName',
+          'amount', 'note', 'isDemo', 'status', 'createdAtMs', 'createdAt',
+          'receivedAt', 'receivedByUid'
         ])
         && data.keys().hasOnly([
-          'id', 'senderUid', 'senderName', 'senderMobile', 'senderBankName',
-          'recipientUid', 'recipientMobile', 'recipientName', 'targetBankId',
-          'targetBankName', 'amount', 'note', 'status', 'createdAt',
-          'claimedAt', 'claimedByUid'
+          'id', 'txRef', 'customerUid', 'customerDemoId', 'customerName',
+          'shopkeeperUid', 'shopkeeperDemoId', 'shopkeeperName',
+          'amount', 'note', 'isDemo', 'status', 'createdAtMs', 'createdAt',
+          'receivedAt', 'receivedByUid'
         ])
-        && isValidTransferBase(data, transferId)
-        && data.status == 'claimed'
-        && data.claimedAt is timestamp
-        && data.claimedByUid is string && data.claimedByUid.size() >= 1 && data.claimedByUid.size() <= 128;
+        && isValidTransferBase(data, txId)
+        && data.status == 'received'
+        && data.receivedAt is timestamp
+        && data.receivedByUid is string && data.receivedByUid.size() >= 1 && data.receivedByUid.size() <= 128;
     }
 
-    match /walletDirectory/{mobile} {
-      allow get: if isSignedIn() && isValidMobile(mobile);
+    match /demoDirectory/{demoId} {
+      allow get: if isSignedIn() && isValidDemoId(demoId);
       allow list: if false;
       allow create: if isVerifiedUser()
-        && isValidMobile(mobile)
-        && isValidWalletEntry(incoming(), mobile)
+        && isValidDemoId(demoId)
+        && isValidDirectoryEntry(incoming(), demoId)
         && incoming().ownerUid == request.auth.uid
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser()
-        && isValidMobile(mobile)
-        && isValidWalletEntry(incoming(), mobile)
+        && isValidDemoId(demoId)
+        && isValidDirectoryEntry(incoming(), demoId)
         && existing().ownerUid == request.auth.uid
         && incoming().ownerUid == existing().ownerUid
-        && incoming().mobile == existing().mobile
+        && incoming().demoId == existing().demoId
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'defaultBankId', 'updatedAt']);
-      allow delete: if false;
+        && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName', 'updatedAt']);
+      allow delete: if isVerifiedUser()
+        && isValidDemoId(demoId)
+        && existing().ownerUid == request.auth.uid;
     }
 
-    match /transfers/{transferId} {
-      allow get: if isSignedIn()
-        && isValidId(transferId)
-        && (existing().senderUid == request.auth.uid || existing().recipientUid == request.auth.uid);
-      allow list: if isSignedIn()
-        && (resource.data.senderUid == request.auth.uid || resource.data.recipientUid == request.auth.uid);
+    match /demoUsers/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
       allow create: if isVerifiedUser()
-        && isValidId(transferId)
-        && isValidTransferCreate(incoming(), transferId)
-        && incoming().senderUid == request.auth.uid
-        && incoming().createdAt == request.time
-        && exists(/databases/$(database)/documents/walletDirectory/$(incoming().recipientMobile))
-        && get(/databases/$(database)/documents/walletDirectory/$(incoming().recipientMobile)).data.ownerUid == incoming().recipientUid;
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidDemoUser(incoming(), userId)
+        && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser()
-        && isValidId(transferId)
-        && isValidTransferClaim(incoming(), transferId)
-        && existing().status == 'pending'
-        && existing().recipientUid == request.auth.uid
-        && incoming().claimedByUid == request.auth.uid
-        && incoming().claimedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'claimedAt', 'claimedByUid'])
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidDemoUser(incoming(), userId)
+        && existing().ownerUid == request.auth.uid
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName', 'demoId', 'demoBalance', 'soundEnabled', 'soundLang', 'updatedAt']);
+      allow delete: if false;
+
+      match /demoLoans/{loanId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(loanId);
+        allow list: if isOwner(userId) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(loanId)
+          && isValidDemoLoan(incoming(), userId, loanId)
+          && incoming().status == 'active'
+          && incoming().remainingAmount == incoming().principal
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/demoUsers/$(userId))
+          && get(/databases/$(database)/documents/demoUsers/$(userId)).data.ownerUid == request.auth.uid;
+        allow update: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(loanId)
+          && isValidDemoLoan(incoming(), userId, loanId)
+          && existing().status == 'active'
+          && existing().ownerUid == request.auth.uid
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().title == existing().title
+          && incoming().principal == existing().principal
+          && incoming().isDemo == existing().isDemo
+          && incoming().createdAtMs == existing().createdAtMs
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().remainingAmount <= existing().remainingAmount
+          && incoming().diff(existing()).affectedKeys().hasOnly(['remainingAmount', 'status', 'updatedAt'])
+          && get(/databases/$(database)/documents/demoUsers/$(userId)).data.ownerUid == request.auth.uid;
+        allow delete: if false;
+      }
+    }
+
+    match /demoTransfers/{txId} {
+      allow get: if isSignedIn()
+        && isValidId(txId)
+        && (existing().customerUid == request.auth.uid || existing().shopkeeperUid == request.auth.uid);
+      allow list: if isSignedIn()
+        && (resource.data.customerUid == request.auth.uid || resource.data.shopkeeperUid == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(txId)
+        && isValidTransferCreate(incoming(), txId)
+        && incoming().customerUid == request.auth.uid
+        && incoming().customerUid != incoming().shopkeeperUid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/demoDirectory/$(incoming().shopkeeperDemoId))
+        && get(/databases/$(database)/documents/demoDirectory/$(incoming().shopkeeperDemoId)).data.ownerUid == incoming().shopkeeperUid;
+      allow update: if isVerifiedUser()
+        && isValidId(txId)
+        && isValidTransferReceive(incoming(), txId)
+        && existing().status == 'sent'
+        && existing().shopkeeperUid == request.auth.uid
+        && incoming().receivedByUid == request.auth.uid
+        && incoming().receivedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'receivedAt', 'receivedByUid'])
         && incoming().id == existing().id
-        && incoming().senderUid == existing().senderUid
-        && incoming().senderName == existing().senderName
-        && incoming().senderMobile == existing().senderMobile
-        && incoming().senderBankName == existing().senderBankName
-        && incoming().recipientUid == existing().recipientUid
-        && incoming().recipientMobile == existing().recipientMobile
-        && incoming().recipientName == existing().recipientName
-        && incoming().targetBankId == existing().targetBankId
-        && incoming().targetBankName == existing().targetBankName
+        && incoming().txRef == existing().txRef
+        && incoming().customerUid == existing().customerUid
+        && incoming().customerDemoId == existing().customerDemoId
+        && incoming().customerName == existing().customerName
+        && incoming().shopkeeperUid == existing().shopkeeperUid
+        && incoming().shopkeeperDemoId == existing().shopkeeperDemoId
+        && incoming().shopkeeperName == existing().shopkeeperName
         && incoming().amount == existing().amount
         && incoming().note == existing().note
+        && incoming().isDemo == existing().isDemo
+        && incoming().createdAtMs == existing().createdAtMs
         && incoming().createdAt == existing().createdAt;
       allow delete: if false;
     }

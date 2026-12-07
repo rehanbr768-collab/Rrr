@@ -1,14 +1,14 @@
 {
   "id": "/",
-  "name": "PhonePe",
-  "short_name": "PhonePe",
-  "description": "PhonePe UPI payments, SIM recharge, banking, insurance, loans, and trading wallet.",
+  "name": "PayPulse Mobile Wallet",
+  "short_name": "PayPulse",
+  "description": "PhonePe-style mobile payment and wallet simulation with two-phone real-time sync, Soundbox alerts, Invest SIP, and Demo Loans.",
   "start_url": "/",
   "scope": "/",
   "display": "fullscreen",
   "orientation": "portrait",
   "theme_color": "#5F259F",
-  "background_color": "#2A0E4E",
+  "background_color": "#FFFFFF",
   "lang": "en",
   "icons": [
     {

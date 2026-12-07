@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="rehanGreen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#16A34A" />
+      <stop offset="100%" stop-color="#14532D" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#rehanGreen)" />
+  <rect x="136" y="108" width="240" height="296" rx="44" fill="#FFFFFF" />
+  <circle cx="256" cy="236" r="70" fill="#DCFCE7" stroke="#15803D" stroke-width="14" />
+  <path
+    d="M236 202h42M236 224h42M248 202c16 0 24 9 24 22 0 14-10 23-26 23h-10l32 34"
+    fill="none"
+    stroke="#15803D"
+    stroke-width="14"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M178 168c-22 24-22 112 0 136M334 168c22 24 22 112 0 136"
+    fill="none"
+    stroke="#16A34A"
+    stroke-width="12"
+    stroke-linecap="round"
+  />
+  <rect x="196" y="340" width="120" height="20" rx="10" fill="#15803D" />
+</svg>

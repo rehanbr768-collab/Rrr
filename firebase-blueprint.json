@@ -1,166 +1,299 @@
 {
   "entities": {
-    "WalletDirectoryEntry": {
-      "title": "Wallet Directory Entry",
-      "description": "Maps a 10-digit mobile number to its owner Firebase UID, display name, and default receiving bank ID.",
+    "DemoDirectoryEntry": {
+      "title": "Demo Directory Entry",
+      "description": "Maps a unique Demo ID (e.g. shop_rehan01) to a registered user's Firebase UID, role, and display name.",
       "type": "object",
       "properties": {
+        "demoId": {
+          "type": "string",
+          "description": "Unique lowercase Demo ID",
+          "pattern": "^[a-z0-9_\\-]{3,32}$",
+          "minLength": 3,
+          "maxLength": 32
+        },
         "ownerUid": {
           "type": "string",
-          "description": "Firebase Auth UID of the wallet owner",
+          "description": "Firebase Auth UID of the owner",
           "minLength": 1,
           "maxLength": 128
         },
+        "role": {
+          "type": "string",
+          "description": "Registered account role",
+          "enum": ["customer", "shopkeeper"]
+        },
         "displayName": {
           "type": "string",
-          "description": "Display name shown to senders",
+          "description": "Customer or Shop display name",
           "minLength": 1,
           "maxLength": 60
-        },
-        "mobile": {
-          "type": "string",
-          "description": "10-digit Indian mobile number",
-          "pattern": "^[0-9]{10}$",
-          "minLength": 10,
-          "maxLength": 10
-        },
-        "defaultBankId": {
-          "type": "string",
-          "description": "Default linked bank account ID",
-          "enum": ["bank-hdfc", "bank-sbi", "bank-icici", "bank-axis", "bank-kotak", "bank-pnb"]
         },
         "updatedAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Server timestamp when directory entry was updated"
+          "description": "Server timestamp of directory update"
         }
       },
-      "required": ["ownerUid", "displayName", "mobile", "defaultBankId", "updatedAt"]
+      "required": ["demoId", "ownerUid", "role", "displayName", "updatedAt"]
     },
-    "PeerTransfer": {
-      "title": "Peer Transfer",
-      "description": "Cross-device PhonePe transfer targeting a specific recipient mobile number and one of 6 bank accounts.",
+    "DemoUserProfile": {
+      "title": "Demo User Profile",
+      "description": "Private profile, Demo ID, simulated Demo Balance, and Soundbox TTS settings owned strictly by {userId}.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "role": {
+          "type": "string",
+          "description": "Active phone role",
+          "enum": ["customer", "shopkeeper"]
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "demoId": {
+          "type": "string",
+          "description": "Registered unique Demo ID",
+          "pattern": "^[a-z0-9_\\-]{3,32}$",
+          "minLength": 3,
+          "maxLength": 32
+        },
+        "demoBalance": {
+          "type": "number",
+          "description": "Simulated Demo Account balance (not real money)"
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Soundbox TTS ON/OFF toggle"
+        },
+        "soundLang": {
+          "type": "string",
+          "description": "Soundbox voice language",
+          "enum": ["en", "hi"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "role",
+        "displayName",
+        "demoId",
+        "demoBalance",
+        "soundEnabled",
+        "soundLang",
+        "updatedAt"
+      ]
+    },
+    "DemoLoan": {
+      "title": "Demo Loan",
+      "description": "Simulated Demo Loan issued to and repayable from the user's Demo Account balance (simulation only).",
       "type": "object",
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique transfer ID",
+          "description": "Unique Demo Loan ID",
           "pattern": "^[a-zA-Z0-9_\\-]+$",
           "minLength": 1,
           "maxLength": 128
         },
-        "senderUid": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of borrower",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "description": "Demo Loan label",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "principal": {
+          "type": "number",
+          "description": "Original simulated loan amount"
+        },
+        "remainingAmount": {
+          "type": "number",
+          "description": "Remaining simulated balance due"
+        },
+        "status": {
+          "type": "string",
+          "description": "Loan status",
+          "enum": ["active", "repaid"]
+        },
+        "isDemo": {
+          "type": "boolean",
+          "description": "Always true"
+        },
+        "createdAtMs": {
+          "type": "number",
+          "description": "Creation epoch ms"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "title",
+        "principal",
+        "remainingAmount",
+        "status",
+        "isDemo",
+        "createdAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DemoTransfer": {
+      "title": "Demo Transfer",
+      "description": "Simulated two-phone demo payment sent from Customer Demo ID to Shopkeeper Demo ID (simulation only).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique transfer document ID",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "txRef": {
+          "type": "string",
+          "description": "Human-readable DEMO transaction reference",
+          "minLength": 4,
+          "maxLength": 40
+        },
+        "customerUid": {
           "type": "string",
           "description": "Sender Firebase Auth UID",
           "minLength": 1,
           "maxLength": 128
         },
-        "senderName": {
+        "customerDemoId": {
+          "type": "string",
+          "description": "Sender Demo ID",
+          "pattern": "^[a-z0-9_\\-]{3,32}$",
+          "minLength": 3,
+          "maxLength": 32
+        },
+        "customerName": {
           "type": "string",
           "description": "Sender display name",
           "minLength": 1,
           "maxLength": 60
         },
-        "senderMobile": {
+        "shopkeeperUid": {
           "type": "string",
-          "description": "Sender 10-digit mobile number",
-          "pattern": "^[0-9]{10}$",
-          "minLength": 10,
-          "maxLength": 10
-        },
-        "senderBankName": {
-          "type": "string",
-          "description": "Sender debited bank name",
-          "minLength": 1,
-          "maxLength": 60
-        },
-        "recipientUid": {
-          "type": "string",
-          "description": "Recipient Firebase Auth UID",
+          "description": "Recipient shopkeeper Firebase Auth UID",
           "minLength": 1,
           "maxLength": 128
         },
-        "recipientMobile": {
+        "shopkeeperDemoId": {
           "type": "string",
-          "description": "Recipient 10-digit mobile number",
-          "pattern": "^[0-9]{10}$",
-          "minLength": 10,
-          "maxLength": 10
+          "description": "Recipient shopkeeper Demo ID",
+          "pattern": "^[a-z0-9_\\-]{3,32}$",
+          "minLength": 3,
+          "maxLength": 32
         },
-        "recipientName": {
+        "shopkeeperName": {
           "type": "string",
-          "description": "Recipient display name",
-          "minLength": 1,
-          "maxLength": 60
-        },
-        "targetBankId": {
-          "type": "string",
-          "description": "Target bank account ID among the 6 linked banks",
-          "enum": ["bank-hdfc", "bank-sbi", "bank-icici", "bank-axis", "bank-kotak", "bank-pnb"]
-        },
-        "targetBankName": {
-          "type": "string",
-          "description": "Target bank display name",
+          "description": "Recipient shop display name",
           "minLength": 1,
           "maxLength": 60
         },
         "amount": {
           "type": "number",
-          "description": "Transfer amount in INR (> 0 and <= 1000000)"
+          "description": "Simulated demo payment amount (> 0 and <= 1000000)"
         },
         "note": {
           "type": "string",
-          "description": "Optional transfer note",
-          "maxLength": 120
+          "description": "Optional demo payment note",
+          "maxLength": 100
+        },
+        "isDemo": {
+          "type": "boolean",
+          "description": "Always true to identify simulation record"
         },
         "status": {
           "type": "string",
-          "description": "Transfer settlement status",
-          "enum": ["pending", "claimed"]
+          "description": "Transfer status",
+          "enum": ["sent", "received"]
+        },
+        "createdAtMs": {
+          "type": "number",
+          "description": "Client ordering epoch ms"
         },
         "createdAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Server timestamp of transfer creation"
+          "description": "Server creation timestamp"
         },
-        "claimedAt": {
+        "receivedAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Server timestamp when recipient device claimed the funds"
+          "description": "Server timestamp when shopkeeper device acknowledged receipt"
         },
-        "claimedByUid": {
+        "receivedByUid": {
           "type": "string",
-          "description": "UID of recipient claiming the transfer",
+          "description": "UID of shopkeeper confirming receipt",
           "minLength": 1,
           "maxLength": 128
         }
       },
       "required": [
         "id",
-        "senderUid",
-        "senderName",
-        "senderMobile",
-        "senderBankName",
-        "recipientUid",
-        "recipientMobile",
-        "recipientName",
-        "targetBankId",
-        "targetBankName",
+        "txRef",
+        "customerUid",
+        "customerDemoId",
+        "customerName",
+        "shopkeeperUid",
+        "shopkeeperDemoId",
+        "shopkeeperName",
         "amount",
         "note",
+        "isDemo",
         "status",
+        "createdAtMs",
         "createdAt"
       ]
     }
   },
   "firestore": {
-    "/walletDirectory/{mobile}": {
-      "schema": { "$ref": "#/entities/WalletDirectoryEntry" },
-      "description": "Mobile number lookup for cross-device 6-bank PhonePe transfers (get-only, list disabled)."
+    "/demoDirectory/{demoId}": {
+      "schema": { "$ref": "#/entities/DemoDirectoryEntry" },
+      "description": "Unique Demo ID lookup directory for two-phone discovery (get-only, list disabled)."
     },
-    "/transfers/{transferId}": {
-      "schema": { "$ref": "#/entities/PeerTransfer" },
-      "description": "Real-time cross-device UPI transfers settled into the recipient's selected bank account."
+    "/demoUsers/{userId}": {
+      "schema": { "$ref": "#/entities/DemoUserProfile" },
+      "description": "Private user registration, simulated Demo Balance, and Soundbox configuration owned strictly by {userId}."
+    },
+    "/demoUsers/{userId}/demoLoans/{loanId}": {
+      "schema": { "$ref": "#/entities/DemoLoan" },
+      "description": "Simulated Demo Loans repayable from {userId}'s Demo Account balance."
+    },
+    "/demoTransfers/{txId}": {
+      "schema": { "$ref": "#/entities/DemoTransfer" },
+      "description": "Real-time simulated demo payments between Customer and Shopkeeper phones."
     }
   }
 }
